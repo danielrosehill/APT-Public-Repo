@@ -1,0 +1,27 @@
+# Packages published to the APT repo at https://apps.danielrosehill.com/apt
+#
+# Each entry is a GitHub repo whose releases carry a .deb. scripts/sync_releases.py takes
+# the newest non-draft release (whose tag starts with `tag_prefix`, if set) that has a
+# .deb asset and adds it to the pool as <Package>_<Version>_<Arch>.deb, named from the
+# package's own control fields, not the asset name.
+#
+# Nothing runs on a schedule. A new release reaches users only when a publish runs:
+# `gh workflow run publish.yml -R danielrosehill/APT-Public-Repo`, or a push to this file.
+#
+# Rules for a package (checked by the publish, which fails rather than ship a bad pool):
+# - `Version` in the control file must increase every release. APT ignores the tag.
+# - `Package` must be unique across every entry.
+
+packages:
+  - repo: Hebrish-ASR/Hebrish-Dictation
+    tag_prefix: desktop-
+  - repo: danielrosehill/Parlance-Dictation
+    tag_prefix: desktop-
+  - repo: danielrosehill/Brother-Label-Printer-GUI
+  - repo: danielrosehill/AI-Transcription-Notepad
+  - repo: danielrosehill/hands-off
+  - repo: danielrosehill/PT-P710BT-Label-GUI
+  - repo: danielrosehill/Voxtype
+  - repo: danielrosehill/USB-Button-Remap
+  - repo: danielrosehill/Nano-Banana-Tech-Diagram-Maker
+  - repo: danielrosehill/NFC-Reader-Writer
