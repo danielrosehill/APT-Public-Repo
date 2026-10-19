@@ -61,7 +61,14 @@ Add `- repo: owner/name` to `packages.yml` and push. The push publishes.
   A rebuilt asset that keeps the old version is a different package with the same
   version, and apt shows it as "upgradable from X to X". Seen 2026-10-20 with
   `voice-notepad` 1.14.25 (AI-Transcription-Notepad): the published file's
-  `Installed-Size` is 424148, the copy installed on Daniel's laptop 405884.
+  `Installed-Size` is 424148, the copy installed on Daniel's laptop 405884. Fixed in
+  1.14.26: local builds there are now `X.Y.Z~local<timestamp>`, which sorts below the release.
+- **A package that bundles a venv only runs on the Python minor it was built with.** Its
+  `Depends` should pin that (`python3 (>= 3.14), python3 (<< 3.15)`), and it must be built on
+  the Ubuntu release it targets. voice-notepad 1.14.25 was built on the 22.04 runner (Python
+  3.10 venv), declared `python3 (>= 3.10)`, and installed on 26.04 but could not start.
+  1.14.26 builds in an `ubuntu:26.04` container. 1.14.25 stays in the pool (3 versions kept)
+  but apt never picks it over 1.14.26.
 - **`Package` must be unique** across every entry.
 - Hebrish and Parlance depend on `python3 (>= 3.14)`, so they install on Ubuntu 26.04 but
   not 24.04. That is the packages' constraint, not the repo's.
