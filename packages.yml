@@ -11,10 +11,12 @@
 # Rules for a package (checked by the publish, which fails rather than ship a bad pool):
 # - `Version` in the control file must increase every release. APT ignores the tag.
 # - `Package` must be unique across every entry.
+#
+# Removing an entry removes its package from the pool and the index at the next publish.
+# Hebrish (Hebrish-ASR/Hebrish-Dictation, Package `hebrish`) was removed on 2026-10-21: it
+# has its own repo at https://cdn.hebrish.app/apt.
 
 packages:
-  - repo: Hebrish-ASR/Hebrish-Dictation
-    tag_prefix: desktop-
   - repo: danielrosehill/Parlance-Dictation
     tag_prefix: desktop-
   - repo: danielrosehill/Brother-Label-Printer-GUI

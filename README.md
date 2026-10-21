@@ -6,11 +6,21 @@ assets on their GitHub releases. Static files on Cloudflare R2, published on dem
 **Add it (Ubuntu / Debian, amd64):**
 
 ```bash
-curl -fsSL https://apps.danielrosehill.com/apt/key.gpg | sudo tee /usr/share/keyrings/danielrosehill-apt.gpg >/dev/null
-echo "deb [signed-by=/usr/share/keyrings/danielrosehill-apt.gpg] https://apps.danielrosehill.com/apt stable main" \
-  | sudo tee /etc/apt/sources.list.d/danielrosehill.list
-sudo apt update && sudo apt install hebrish
+curl -fsSL https://apps.danielrosehill.com/apt/setup.sh | sudo sh
+# or add and install in one step:
+curl -fsSL https://apps.danielrosehill.com/apt/setup.sh | sudo sh -s -- voice-notepad nfc-gui
 ```
+
+Package list and manual (deb822) setup: <https://apps.danielrosehill.com/apt/>.
+
+`site/setup.sh` checks the key's fingerprint with `gpg --show-keys --with-colons`, installs it
+to `/etc/apt/keyrings/danielrosehill-archive-keyring.gpg`, writes
+`/etc/apt/sources.list.d/danielrosehill.sources` (deb822, `Signed-By` that keyring) and runs
+`apt-get update`. It deletes the `danielrosehill.list` and `/usr/share/keyrings/danielrosehill-apt.gpg`
+that the instructions before 2026-10-21 created: the same repo listed twice with different
+`Signed-By` makes apt refuse to update. It does not check the Ubuntu version, because the
+packages differ (several need Python 3.14, i.e. 26.04). Same pattern as the Hebrish repo's
+`https://cdn.hebrish.app/apt/setup.sh`.
 
 | | |
 |---|---|
@@ -33,9 +43,23 @@ this repo: scripts/sync_releases.py  adds any release .deb the pool lacks, prune
   `pool/main/<p>/<Package>/<Package>_<Version>_<Arch>.deb`, named from the control fields.
 - The pool in R2 is the only state. No state file.
 - Three versions per package are kept, so `apt install pkg=<version>` can downgrade.
-- Upload order: new `.deb`s, then `dists/` (60 s `Cache-Control`), then pruned `.deb`s are
-  deleted. Index files get the short cache because Cloudflare's edge cached the F-Droid
+- A package whose entry is removed from `packages.yml` is deleted from the pool (all
+  versions) at the next publish: `sync_releases.py` drops every pool `.deb` whose `Package`
+  no listed repo ships. It skips that step, with a warning, if any entry fails to resolve to
+  a release with a `.deb`, because that entry's `Package` name is then unknown.
+- Upload order: new `.deb`s, then `dists/` (60 s `Cache-Control`), then `setup.sh` and the
+  landing page (60 s), then pruned `.deb`s are deleted. Index files get the short cache because Cloudflare's edge cached the F-Droid
   repo's signed file but not its index, and the hashes stopped matching (2026-10-20).
+
+### Landing page
+
+`scripts/build_landing.py` writes `apt/index.html` on every publish from the `Packages` file
+just built and the `{Package: repo}` map `sync_releases.py --owners` writes: one row per
+package with its versions, the first line of `Description`, `Homepage` and the GitHub repo.
+Package text is HTML-escaped. R2's custom domain serves no directory index, so the page is
+uploaded twice: as `apt/index.html` and as the object whose key is `apt/`, which is what
+answers `https://apps.danielrosehill.com/apt/` (a key ending in `/` is served at that URL;
+verified 2026-10-21). The F-Droid sibling's `/fdroid/` had the same 404 on 2026-10-21.
 
 ### No schedule, on purpose
 
@@ -45,7 +69,7 @@ users only when a publish runs:
 | Event | Rebuilds index |
 |---|---|
 | `gh workflow run publish.yml -R danielrosehill/APT-Public-Repo` | always (input `force`, default true) |
-| push to `packages.yml`, `key.*`, `scripts/**`, the workflow | always |
+| push to `packages.yml`, `key.*`, `scripts/**`, `site/**`, the workflow | always |
 | `repository_dispatch` type `publish` (for an app repo's release workflow, if wanted) | always |
 
 The private Claude plugin `software-publisher`
@@ -70,8 +94,8 @@ Add `- repo: owner/name` to `packages.yml` and push. The push publishes.
   1.14.26 builds in an `ubuntu:26.04` container. 1.14.25 stays in the pool (3 versions kept)
   but apt never picks it over 1.14.26.
 - **`Package` must be unique** across every entry.
-- Hebrish and Parlance depend on `python3 (>= 3.14)`, so they install on Ubuntu 26.04 but
-  not 24.04. That is the packages' constraint, not the repo's.
+- Parlance and voice-notepad 1.14.26 depend on `python3 (>= 3.14)`, so they install on
+  Ubuntu 26.04 but not 24.04. That is the packages' constraint, not the repo's.
 
 ## Secrets
 
@@ -88,7 +112,8 @@ Local copy of the key: `~/.config/apt-signing/apt-repo-public.secret.asc` (+ `.p
 ## Running locally
 
 ```bash
-source ~/repos/github/ai-agents-and-prompts/ai-claude-plugins/Claude-Software-Publisher-Plugin/scripts/fdroid-env.sh  # R2 env
+# R2 env: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / R2_ACCOUNT_ID (see Secrets).
+# The plugin's scripts/fdroid-env.sh that used to set them was not on disk on 2026-10-21.
 export GH_TOKEN=$(gh auth token) APT_SIGNING_KEY="$(cat ~/.config/apt-signing/apt-repo-public.secret.asc)"
 FORCE=1 scripts/build.sh
 ```
@@ -100,3 +125,10 @@ Needs `apt-ftparchive` (`apt-utils`), `dpkg-deb`, `gpg`, `aws`, `gh`, `python3-y
 - 2026-10-20: created. First publish run locally with 10 packages (Hebrish, Parlance and
   every package with 2+ stars). Verified on Daniel's Ubuntu 26.04 laptop: `apt update`
   accepted the signature and `apt install --only-upgrade hebrish` went 0.2.0-1 → 0.2.2-1.
+- 2026-10-21: **Hebrish dropped** (`Hebrish-ASR/Hebrish-Dictation`, Package `hebrish`). It now
+  has its own signed repo at `https://cdn.hebrish.app/apt`
+  (`curl -fsSL https://cdn.hebrish.app/apt/setup.sh | sudo sh`). Keeping it here would publish
+  the same Package name from two repos, and this one was stale: 0.2.2 against 0.6.3 there.
+  Anyone who installed `hebrish` from this repo keeps 0.2.2, with no updates, until they add
+  the Hebrish repo. Added orphan pruning to `sync_releases.py` so the drop actually removed
+  the `.deb`s, `site/setup.sh` and the landing page.

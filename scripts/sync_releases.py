@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Add the newest release .deb of every package in packages.yml to pool/, then prune.
 
-Usage: sync_releases.py --pool <pool dir> [--keep N]
+Usage: sync_releases.py --pool <pool dir> [--keep N] [--owners <json out>]
 
 The pool is the only state: a .deb whose canonical name (<Package>_<Version>_<Arch>.deb,
 read from its control fields) is already there is skipped. Keeps the newest N versions of
 each package (default 3, compared with `dpkg --compare-versions`) and deletes older ones.
-Writes `staged=<n>` to $GITHUB_OUTPUT (when set). Fails if two entries ship the same
+Deletes every pool .deb whose Package is not shipped by any entry in packages.yml (a
+package dropped from the list), but only when every entry resolved to a release: an entry
+with no .deb release has an unknown Package name, so nothing is treated as orphaned then.
+Writes `staged=<n>` and `removed=<n>` (pruned + orphaned files) to $GITHUB_OUTPUT (when
+set), and with --owners a JSON map {Package: "owner/repo"} for the landing page. Fails if two entries ship the same
 Package name, or if a release's Version is lower than one already published.
 Needs `gh` authenticated (GH_TOKEN) with read access to every listed repo, and dpkg-deb.
 """
@@ -67,6 +71,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pool", required=True)
     ap.add_argument("--keep", type=int, default=3)
+    ap.add_argument("--owners")
     args = ap.parse_args()
 
     pool = Path(args.pool)
@@ -75,12 +80,15 @@ def main():
     published = pool_versions(pool)
 
     staged = 0
+    removed = 0
+    unresolved = []
     owners = {}
     with tempfile.TemporaryDirectory() as tmp:
         for entry in entries:
             tag, asset = pick_release(entry)
             if not tag:
                 print(f"{entry['repo']}: no release with a .deb", file=sys.stderr)
+                unresolved.append(entry["repo"])
                 continue
             subprocess.check_call(["gh", "release", "download", tag, "-R", entry["repo"],
                                    "-p", asset, "-D", tmp, "--clobber"])
@@ -104,15 +112,29 @@ def main():
             print(f"{entry['repo']}: staged {tag} as {target.relative_to(pool)}")
             staged += 1
 
+    for name in sorted(set(published) - set(owners)):
+        if unresolved:
+            print(f"kept {name}: not in packages.yml, but orphan pruning is off because "
+                  f"{', '.join(unresolved)} did not resolve", file=sys.stderr)
+            continue
+        for version, path in published.pop(name):
+            print(f"removed {name} {version}: no entry in packages.yml ships it")
+            path.unlink()
+            removed += 1
+
     for name, versions in published.items():
         versions.sort(key=functools.cmp_to_key(lambda a, b: vercmp(a[0], b[0])), reverse=True)
         for version, path in versions[args.keep:]:
             print(f"pruned {name} {version}")
             path.unlink()
+            removed += 1
+
+    if args.owners:
+        Path(args.owners).write_text(json.dumps(owners, indent=2, sort_keys=True) + "\n")
 
     if out := os.environ.get("GITHUB_OUTPUT"):
         with open(out, "a") as fh:
-            fh.write(f"staged={staged}\n")
+            fh.write(f"staged={staged}\nremoved={removed}\n")
 
 
 if __name__ == "__main__":

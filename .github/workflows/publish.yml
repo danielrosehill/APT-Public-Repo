@@ -6,7 +6,7 @@ name: Publish APT repo
 on:
   push:
     branches: [main]
-    paths: [packages.yml, key.gpg, key.asc, "scripts/**", ".github/workflows/publish.yml"]
+    paths: [packages.yml, key.gpg, key.asc, "scripts/**", "site/**", ".github/workflows/publish.yml"]
   workflow_dispatch:
     inputs:
       force:
