@@ -16,9 +16,9 @@ Package list and manual (deb822) setup: <https://apps.danielrosehill.com/apt/>.
 `site/setup.sh` checks the key's fingerprint with `gpg --show-keys --with-colons`, installs it
 to `/etc/apt/keyrings/danielrosehill-archive-keyring.gpg`, writes
 `/etc/apt/sources.list.d/danielrosehill.sources` (deb822, `Signed-By` that keyring) and runs
-`apt-get update`. It deletes the `danielrosehill.list` and `/usr/share/keyrings/danielrosehill-apt.gpg`
+`apt-get update`. It first deletes the `danielrosehill.list` and `/usr/share/keyrings/danielrosehill-apt.gpg`
 that the instructions before 2026-10-21 created: the same repo listed twice with different
-`Signed-By` makes apt refuse to update. It does not check the Ubuntu version, because the
+`Signed-By` makes apt refuse to update, and with that keyring missing even the `apt-get update` that installs curl/gpg fails (seen in an `ubuntu:26.04` container test, 2026-10-21). It does not check the Ubuntu version, because the
 packages differ (several need Python 3.14, i.e. 26.04). Same pattern as the Hebrish repo's
 `https://cdn.hebrish.app/apt/setup.sh`.
 
