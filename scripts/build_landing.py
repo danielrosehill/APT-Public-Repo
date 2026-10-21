@@ -147,7 +147,7 @@ sudo apt update</pre>
 <div class="note"><p><strong>Hebrish moved.</strong> Hebrish has its own repository at {link("https://cdn.hebrish.app/apt")} and was removed from this one on 2026-10-21. If you installed it from here, add its repository to get updates:</p>
 <pre>curl -fsSL https://cdn.hebrish.app/apt/setup.sh | sudo sh</pre></div>
 
-<p>Android apps: the sibling {link("https://apps.danielrosehill.com/fdroid/repo/index.html", "F-Droid repository")}.</p>
+<p>Android apps: the sibling {link("https://apps.danielrosehill.com/fdroid/", "F-Droid repository")}.</p>
 
 <footer>Index built {built}. Source: {link("https://github.com/danielrosehill/APT-Public-Repo", "danielrosehill/APT-Public-Repo")} · {link("https://danielrosehill.com")}</footer>
 </main>
