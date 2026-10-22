@@ -27,3 +27,4 @@ packages:
   - repo: danielrosehill/USB-Button-Remap
   - repo: danielrosehill/Nano-Banana-Tech-Diagram-Maker
   - repo: danielrosehill/NFC-Reader-Writer
+  - repo: danielrosehill/Mic-Monitor
