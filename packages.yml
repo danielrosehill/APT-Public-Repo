@@ -28,3 +28,4 @@ packages:
   - repo: danielrosehill/Nano-Banana-Tech-Diagram-Maker
   - repo: danielrosehill/NFC-Reader-Writer
   - repo: danielrosehill/ASR-Mic-Tuner
+  - repo: danielrosehill/ASR-Voice-Recorder
