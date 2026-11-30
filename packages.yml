@@ -29,3 +29,4 @@ packages:
   - repo: danielrosehill/NFC-Reader-Writer
   - repo: danielrosehill/ASR-Mic-Tuner
   - repo: danielrosehill/ASR-Voice-Recorder
+  - repo: danielrosehill/Video-Frame-Extractor
